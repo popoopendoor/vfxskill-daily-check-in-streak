@@ -99,6 +99,24 @@ final class CheckinRewardApplierTest extends TestCase
         $this->assertTrue($service->canCheckinToday('2026-05-30 23:00:00', strtotime('2026-05-31 01:00:00')));
     }
 
+    public function test_carbon_datetime_instance_works_identically_to_string_timestamp(): void
+    {
+        $user = $this->userWithMoney([
+            'last_checkin_time' => \Carbon\CarbonImmutable::parse('2026-05-30 23:59:59'),
+            'total_checkin_count' => 2,
+            'total_continuous_checkin_count' => 2,
+            'money' => 5.0,
+        ]);
+
+        $service = $this->service();
+        $this->assertTrue($service->canCheckinToday($user->last_checkin_time, strtotime('2026-05-31 00:00:01')));
+
+        $reward = $service->apply($user, strtotime('2026-05-31 00:00:01'));
+        $this->assertSame(2.0, $reward);
+        $this->assertSame(3, $user->total_continuous_checkin_count);
+        $this->assertSame(7.0, $user->money);
+    }
+
     private function service(): CheckinRewardApplier
     {
         return new CheckinRewardApplier(new FakeSettings(), $this->events);
@@ -127,17 +145,17 @@ final class FakeSettings implements SettingsRepositoryInterface
         return $this->values;
     }
 
-    public function get($key, $default = null)
+    public function get(string $key, mixed $default = null): mixed
     {
         return $this->values[$key] ?? $default;
     }
 
-    public function set($key, $value)
+    public function set(string $key, mixed $value): void
     {
         $this->values[$key] = $value;
     }
 
-    public function delete($keyLike)
+    public function delete(string $keyLike): void
     {
         unset($this->values[$keyLike]);
     }

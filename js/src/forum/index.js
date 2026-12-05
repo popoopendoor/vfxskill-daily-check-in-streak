@@ -1,6 +1,7 @@
-import { extend } from 'flarum/extend';
-import IndexPage from 'flarum/forum/components/IndexPage';
-import Button from 'flarum/components/Button';
+import app from 'flarum/forum/app';
+import { extend } from 'flarum/common/extend';
+import IndexSidebar from 'flarum/forum/components/IndexSidebar';
+import Button from 'flarum/common/components/Button';
 import Alert from 'flarum/common/components/Alert';
 import checkInSuccessModal from './components/checkInSuccessModal';
 import checkInFailedModal from './components/checkInFailedModal';
@@ -13,8 +14,8 @@ function rewardText() {
 }
 
 app.initializers.add('yuyuko233-vfxskill-daily-check-in-streak', () => {
-  extend(IndexPage.prototype, 'sidebarItems', function (items) {
-    if (app.session.user === null || app.forum.attribute('allowCheckIn') !== true) {
+  extend(IndexSidebar.prototype, 'items', function (items) {
+    if (!app.session?.user || app.forum.attribute('allowCheckIn') !== true) {
       return;
     }
 
@@ -33,57 +34,56 @@ app.initializers.add('yuyuko233-vfxskill-daily-check-in-streak', () => {
     if (canCheckin === true) {
       items.add(
         itemName,
-        Button.component(
-          {
-            icon: 'fas fa-calendar',
-            className: 'Button CheckInButton--yellow',
-            itemClassName: 'App-primaryControl',
-            id: 'checkInButton',
-            onclick: () => {
-              app.session.user
-                .save({
-                  canCheckin: false,
-                  totalContinuousCheckIn: canCheckinContinuous === true ? totalContinuousCheckIn + 1 : 1,
-                })
-                .then(() => {
-                  const forumCheckinSuccessPromptText = app.forum.attribute('forumCheckinSuccessPromptText') || '';
-                  const forumCheckinSuccessPromptRewardText = app.forum.attribute('forumCheckinSuccessPromptRewardText') || '';
-                  const canCheckinRecheck = app.session.user.attribute('canCheckin');
+        <Button
+          icon="fas fa-calendar"
+          className="Button CheckInButton--yellow"
+          itemClassName="App-primaryControl"
+          id="checkInButton"
+          onclick={() => {
+            app.session.user
+              .save({
+                canCheckin: false,
+                totalContinuousCheckIn: canCheckinContinuous === true ? totalContinuousCheckIn + 1 : 1,
+              })
+              .then(() => {
+                const forumCheckinSuccessPromptText = app.forum.attribute('forumCheckinSuccessPromptText') || '';
+                const forumCheckinSuccessPromptRewardText = app.forum.attribute('forumCheckinSuccessPromptRewardText') || '';
+                const canCheckinRecheck = app.session.user.attribute('canCheckin');
 
-                  if (forumCheckinSuccessPromptText === '' && forumCheckinSuccessPromptRewardText === '') {
-                    return;
-                  }
+                if (forumCheckinSuccessPromptText === '' && forumCheckinSuccessPromptRewardText === '') {
+                  return;
+                }
 
-                  if (forumCheckinSuccessPromptType === 1) {
-                    if (canCheckinRecheck === false) {
-                      if (forumCheckinSuccessPromptText !== '') {
-                        app.alerts.show(
-                          Alert,
-                          { type: 'success' },
-                          forumCheckinSuccessPromptText.replace('[days]', app.session.user.attribute('totalContinuousCheckIn'))
-                        );
-                      }
-
-                      if (app.forum.attribute('antoinefr-money.moneyname') !== undefined && forumCheckinSuccessPromptRewardText !== '') {
-                        app.alerts.show(Alert, { type: 'success' }, forumCheckinSuccessPromptRewardText.replace('[reward]', rewardText()));
-                      }
-                    } else {
+                if (forumCheckinSuccessPromptType === 1) {
+                  if (canCheckinRecheck === false) {
+                    if (forumCheckinSuccessPromptText !== '') {
                       app.alerts.show(
                         Alert,
-                        { type: 'error' },
-                        `${app.translator.trans('vfxskill-checkin-streak.forum.check-in-failed')} ${app.translator.trans(
-                          'vfxskill-checkin-streak.forum.try-again-later'
-                        )}`
+                        { type: 'success' },
+                        forumCheckinSuccessPromptText.replace('[days]', app.session.user.attribute('totalContinuousCheckIn'))
                       );
                     }
-                  } else if (forumCheckinSuccessPromptType === 2) {
-                    app.modal.show(canCheckinRecheck === false ? checkInSuccessModal : checkInFailedModal);
+
+                    if (app.forum.attribute('antoinefr-money.moneyname') !== undefined && forumCheckinSuccessPromptRewardText !== '') {
+                      app.alerts.show(Alert, { type: 'success' }, forumCheckinSuccessPromptRewardText.replace('[reward]', rewardText()));
+                    }
+                  } else {
+                    app.alerts.show(
+                      Alert,
+                      { type: 'error' },
+                      `${app.translator.trans('vfxskill-checkin-streak.forum.check-in-failed')} ${app.translator.trans(
+                        'vfxskill-checkin-streak.forum.try-again-later'
+                      )}`
+                    );
                   }
-                });
-            },
-          },
-          app.translator.trans('vfxskill-checkin-streak.forum.check-in')
-        ),
+                } else if (forumCheckinSuccessPromptType === 2) {
+                  app.modal.show(canCheckinRecheck === false ? checkInSuccessModal : checkInFailedModal);
+                }
+              });
+          }}
+        >
+          {app.translator.trans('vfxskill-checkin-streak.forum.check-in')}
+        </Button>,
         50
       );
 
@@ -92,7 +92,10 @@ app.initializers.add('yuyuko233-vfxskill-daily-check-in-streak', () => {
 
       if (forumAutoCheckIn === 1) {
         setTimeout(() => {
-          $('#checkInButton').click();
+          const checkInButton = document.getElementById('checkInButton');
+          if (checkInButton) {
+            checkInButton.click();
+          }
         }, forumAutoCheckInDelay);
       }
 
@@ -106,15 +109,9 @@ app.initializers.add('yuyuko233-vfxskill-daily-check-in-streak', () => {
 
     items.add(
       itemName,
-      Button.component(
-        {
-          icon: 'fas fa-calendar-check',
-          className: 'Button CheckInButton--green',
-          itemClassName: 'App-primaryControl',
-          disabled: true,
-        },
-        checkinButtonText
-      ),
+      <Button icon="fas fa-calendar-check" className="Button CheckInButton--green" itemClassName="App-primaryControl" disabled={true}>
+        {checkinButtonText}
+      </Button>,
       50
     );
   });

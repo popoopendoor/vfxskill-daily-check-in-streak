@@ -1,3 +1,6 @@
+import app from 'flarum/admin/app';
+import Extend from 'flarum/common/extenders';
+
 const EXTENSION_ID = 'yuyuko233-vfxskill-daily-check-in-streak';
 const SETTING_PREFIX = 'yuyuko233-vfxskill-daily-check-in-streak';
 
@@ -139,38 +142,38 @@ function renderStreakRewardRuleEditor(context) {
   );
 }
 
-app.initializers.add(EXTENSION_ID, () => {
-  app.extensionData
-    .for(EXTENSION_ID)
-    .registerSetting(function () {
+export const extend = [
+  new Extend.Admin(EXTENSION_ID)
+    .customSetting(function () {
       return renderStreakRewardRuleEditor(this);
     })
-    .registerSetting({
+    .setting(() => ({
       setting: `${SETTING_PREFIX}.checkinTimeZone`,
       label: app.translator.trans('vfxskill-checkin-streak.admin.settings.timezone'),
       type: 'number',
-    })
-    .registerSetting({
+    }))
+    .setting(() => ({
       setting: `${SETTING_PREFIX}.autoCheckIn`,
       label: app.translator.trans('vfxskill-checkin-streak.admin.settings.auto-check-in'),
       type: 'switch',
-    })
-    .registerSetting({
+    }))
+    .setting(() => ({
       setting: `${SETTING_PREFIX}.autoCheckInDelay`,
       label: app.translator.trans('vfxskill-checkin-streak.admin.settings.auto-check-in-delay'),
       type: 'number',
-    })
-    .registerSetting({
+    }))
+    .setting(() => ({
       setting: `${SETTING_PREFIX}.checkinSuccessPromptType`,
       label: app.translator.trans('vfxskill-checkin-streak.admin.settings.check-in-success-prompt-type'),
       type: 'select',
       options: {
-        0: app.translator.trans('vfxskill-checkin-streak.admin.settings.None'),
-        1: app.translator.trans('vfxskill-checkin-streak.admin.settings.Alert'),
-        2: app.translator.trans('vfxskill-checkin-streak.admin.settings.Modal'),
+        '0': app.translator.trans('vfxskill-checkin-streak.admin.settings.None', {}, true),
+        '1': app.translator.trans('vfxskill-checkin-streak.admin.settings.Alert', {}, true),
+        '2': app.translator.trans('vfxskill-checkin-streak.admin.settings.Modal', {}, true),
       },
-    })
-    .registerSetting(function () {
+      default: '0',
+    }))
+    .customSetting(function () {
       return (
         <div className="Form-group">
           <label>{app.translator.trans('vfxskill-checkin-streak.admin.settings.check-in-success-prompt-text')}</label>
@@ -179,7 +182,7 @@ app.initializers.add(EXTENSION_ID, () => {
         </div>
       );
     })
-    .registerSetting(function () {
+    .customSetting(function () {
       return (
         <div className="Form-group">
           <label>{app.translator.trans('vfxskill-checkin-streak.admin.settings.check-in-success-prompt-reward-text')}</label>
@@ -189,13 +192,15 @@ app.initializers.add(EXTENSION_ID, () => {
         </div>
       );
     })
-    .registerPermission(
-      {
+    .permission(
+      () => ({
         icon: 'fas fa-id-card',
         label: app.translator.trans('vfxskill-checkin-streak.admin.settings.allow-check-in'),
         permission: 'checkin.allowCheckIn',
-      },
+      }),
       'moderate',
       90
-    );
-});
+    ),
+];
+
+app.initializers.add(EXTENSION_ID, () => {});

@@ -20,9 +20,10 @@ final class DoCheckinTest extends TestCase
         $listener = new DoCheckin(new CheckinRewardApplier(new ListenerFakeSettings(), $events));
         $actor = new ListenerActor(true);
         $actor->id = 7;
+        $yesterday = date('Y-m-d 10:00:00', time() - 86400);
         $user = $this->user([
             'id' => 7,
-            'last_checkin_time' => '2026-05-30 10:00:00',
+            'last_checkin_time' => $yesterday,
             'total_checkin_count' => 4,
             'total_continuous_checkin_count' => 2,
             'money' => 10.0,
@@ -97,12 +98,12 @@ final class DoCheckinTest extends TestCase
 
 final class ListenerActor extends User
 {
-    public function __construct(private bool $allowed)
+    public function __construct(private bool $allowed = false)
     {
         parent::__construct();
     }
 
-    public function can($ability, $arguments = null)
+    public function can(string $ability, mixed $arguments = null): bool
     {
         return $ability === 'checkin.allowCheckIn' && $this->allowed;
     }
@@ -122,17 +123,17 @@ final class ListenerFakeSettings implements SettingsRepositoryInterface
         return $this->values;
     }
 
-    public function get($key, $default = null)
+    public function get(string $key, mixed $default = null): mixed
     {
         return $this->values[$key] ?? $default;
     }
 
-    public function set($key, $value)
+    public function set(string $key, mixed $value): void
     {
         $this->values[$key] = $value;
     }
 
-    public function delete($keyLike)
+    public function delete(string $keyLike): void
     {
         unset($this->values[$keyLike]);
     }

@@ -3,6 +3,7 @@
 namespace Yuyuko233\VfxskillDailyCheckInStreak\Service;
 
 use AntoineFr\Money\Event\MoneyUpdated;
+use DateTimeInterface;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -18,13 +19,15 @@ final class CheckinRewardApplier
     ) {
     }
 
-    public function canCheckinToday(?string $lastCheckinTime, ?int $currentTimestamp = null): bool
+    public function canCheckinToday(string|DateTimeInterface|null $lastCheckinTime, ?int $currentTimestamp = null): bool
     {
-        if ($lastCheckinTime === null || trim($lastCheckinTime) === '') {
+        $normalizedLastTime = $this->normalizeLastCheckinTime($lastCheckinTime);
+
+        if ($normalizedLastTime === null) {
             return true;
         }
 
-        $lastTimestamp = strtotime($lastCheckinTime);
+        $lastTimestamp = strtotime($normalizedLastTime);
 
         if ($lastTimestamp === false) {
             return true;
@@ -37,7 +40,7 @@ final class CheckinRewardApplier
     {
         $currentTimestamp ??= $this->currentTimestamp();
         $nextContinuousDays = $this->nextContinuousDays(
-            $user->last_checkin_time,
+            $user->last_checkin_time ?? null,
             $currentTimestamp,
             (int) $user->total_continuous_checkin_count
         );
@@ -65,9 +68,10 @@ final class CheckinRewardApplier
         return StreakRewardRules::fromJson($this->settings->get(SettingsKeys::STREAK_REWARD_RULES))->rewardForDay($continuousDays);
     }
 
-    private function nextContinuousDays(?string $lastCheckinTime, int $currentTimestamp, int $currentContinuousDays): int
+    private function nextContinuousDays(string|DateTimeInterface|null $lastCheckinTime, int $currentTimestamp, int $currentContinuousDays): int
     {
-        $lastTimestamp = $lastCheckinTime ? strtotime($lastCheckinTime) : false;
+        $normalizedLastTime = $this->normalizeLastCheckinTime($lastCheckinTime);
+        $lastTimestamp = $normalizedLastTime !== null ? strtotime($normalizedLastTime) : false;
 
         if ($lastTimestamp === false) {
             return 1;
@@ -75,7 +79,22 @@ final class CheckinRewardApplier
 
         $hoursSinceLastCheckin = ($currentTimestamp - strtotime(date('Y-m-d', $lastTimestamp).' 00:00:00')) / 3600;
 
-        return $hoursSinceLastCheckin < 48 ? $currentContinuousDays + 1 : 1;
+        return ($hoursSinceLastCheckin >= 0 && $hoursSinceLastCheckin < 48) ? $currentContinuousDays + 1 : 1;
+    }
+
+    private function normalizeLastCheckinTime(string|DateTimeInterface|null $lastCheckinTime): ?string
+    {
+        if ($lastCheckinTime instanceof DateTimeInterface) {
+            return $lastCheckinTime->format('Y-m-d H:i:s');
+        }
+
+        if ($lastCheckinTime === null) {
+            return null;
+        }
+
+        $trimmed = trim($lastCheckinTime);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private function currentTimestamp(): int

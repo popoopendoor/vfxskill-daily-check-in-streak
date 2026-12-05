@@ -2,13 +2,13 @@
 
 namespace Yuyuko233\VfxskillDailyCheckInStreak\Access;
 
-use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Flarum\User\Access\AbstractPolicy;
 use Flarum\User\User;
 
 final class UserPolicy extends AbstractPolicy
 {
-    public function can(User $actor, string $ability, User $user)
+    public function can(User $actor, string $ability, User $user): ?bool
     {
         if ($ability !== 'checkin.allowCheckIn') {
             return null;
@@ -21,6 +21,6 @@ final class UserPolicy extends AbstractPolicy
 
     private function isSuspended(User $user): bool
     {
-        return $user->suspended_until instanceof Carbon && $user->suspended_until->isFuture();
+        return $user->suspended_until instanceof CarbonInterface && $user->suspended_until->isFuture();
     }
 }

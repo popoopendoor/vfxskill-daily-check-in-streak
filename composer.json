@@ -11,10 +11,12 @@
     ],
     "license": "MIT",
     "require": {
-        "flarum/core": "^1.8"
+        "php": "^8.3",
+        "flarum/core": "^2.0.0",
+        "antoinefr/flarum-ext-money": "^2.0.0"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6"
+        "phpunit/phpunit": "^11.0 || ^12.0"
     },
     "autoload": {
         "psr-4": {
@@ -40,6 +42,9 @@
         "source": "https://github.com/popoopendoor/vfxskill-daily-check-in-streak"
     },
     "extra": {
+        "branch-alias": {
+            "dev-flarum-2": "2.0.x-dev"
+        },
         "flarum-extension": {
             "title": "VFXSkill Daily Check In Streak",
             "category": "feature",
